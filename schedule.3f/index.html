@@ -894,6 +894,10 @@
                     <div class="stat-label">Events</div>
                 </div>
             </div>
+            <div style="margin-top: 12px; display: flex; gap: 8px;">
+                <button class="btn btn-ghost btn-sm" style="flex:1; font-size: 0.75rem;" onclick="exportData()">📤 Export</button>
+                <button class="btn btn-ghost btn-sm" style="flex:1; font-size: 0.75rem;" onclick="importData()">📥 Import</button>
+            </div>
         </div>
     </aside>
 
@@ -974,50 +978,56 @@
 
     <script>
         // ==================== STATE ====================
-        const API = 'http://localhost:3001/api';
-        let todos = [];
-        let notes = [];
-        let events = [];
+        let todos = JSON.parse(localStorage.getItem('sched_todos') || '[]');
+        let notes = JSON.parse(localStorage.getItem('sched_notes') || '[]');
+        let events = JSON.parse(localStorage.getItem('sched_events') || '[]');
         let currentSection = 'todos';
         let currentFilter = 'all';
         let searchQuery = '';
         let calendarDate = new Date();
         let editingId = null;
 
-        // Load data from server
-        async function loadData() {
-            try {
-                const res = await fetch(API + '/data');
-                const data = await res.json();
-                todos = data.todos || [];
-                notes = data.notes || [];
-                events = data.events || [];
-            } catch (err) {
-                console.error('Failed to load data:', err);
-            }
+        function save() {
+            localStorage.setItem('sched_todos', JSON.stringify(todos));
+            localStorage.setItem('sched_notes', JSON.stringify(notes));
+            localStorage.setItem('sched_events', JSON.stringify(events));
         }
 
-        async function apiPost(endpoint, body) {
-            const res = await fetch(API + endpoint, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(body)
-            });
-            return res.json();
+        function exportData() {
+            const data = { todos, notes, events, exportedAt: new Date().toISOString() };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'schedule-backup-' + new Date().toISOString().split('T')[0] + '.json';
+            a.click();
+            URL.revokeObjectURL(url);
         }
 
-        async function apiPut(endpoint, body) {
-            const res = await fetch(API + endpoint, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(body)
-            });
-            return res.json();
-        }
-
-        async function apiDelete(endpoint) {
-            const res = await fetch(API + endpoint, { method: 'DELETE' });
-            return res.json();
+        function importData() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    try {
+                        const data = JSON.parse(ev.target.result);
+                        todos = data.todos || [];
+                        notes = data.notes || [];
+                        events = data.events || [];
+                        save();
+                        renderTodos(); renderNotes(); renderCalendar(); updateStats();
+                        alert('Data imported successfully!');
+                    } catch (err) {
+                        alert('Invalid file. Please select a valid backup file.');
+                    }
+                };
+                reader.readAsText(file);
+            };
+            input.click();
         }
 
         function uid() {
@@ -1125,19 +1135,14 @@
             `).join('');
         }
 
-        async function toggleTodo(id) {
+        function toggleTodo(id) {
             const t = todos.find(x => x.id === id);
-            if (t) {
-                t.completed = !t.completed;
-                await apiPut('/todos/' + id, { completed: t.completed });
-                renderTodos();
-            }
+            if (t) { t.completed = !t.completed; save(); renderTodos(); }
         }
 
-        async function deleteTodo(id) {
+        function deleteTodo(id) {
             todos = todos.filter(x => x.id !== id);
-            await apiDelete('/todos/' + id);
-            renderTodos();
+            save(); renderTodos();
         }
 
         function editTodo(id) {
@@ -1195,10 +1200,9 @@
             `).join('');
         }
 
-        async function deleteNote(id) {
+        function deleteNote(id) {
             notes = notes.filter(x => x.id !== id);
-            await apiDelete('/notes/' + id);
-            renderNotes();
+            save(); renderNotes();
         }
 
         function editNote(id) {
@@ -1301,10 +1305,9 @@
             `).join('');
         }
 
-        async function deleteEvent(id) {
+        function deleteEvent(id) {
             events = events.filter(x => x.id !== id);
-            await apiDelete('/events/' + id);
-            renderCalendar();
+            save(); renderCalendar();
         }
 
         function editEvent(id) {
@@ -1356,7 +1359,7 @@
             document.getElementById('todo-title').focus();
         }
 
-        async function saveTodo() {
+        function saveTodo() {
             const title = document.getElementById('todo-title').value.trim();
             if (!title) return;
 
@@ -1368,15 +1371,13 @@
             };
 
             if (editingId) {
-                await apiPut('/todos/' + editingId, data);
                 const t = todos.find(x => x.id === editingId);
                 if (t) Object.assign(t, data);
             } else {
-                const newTodo = await apiPost('/todos', data);
-                todos.push(newTodo);
+                todos.push({ id: uid(), ...data, completed: false, createdAt: new Date().toISOString() });
             }
 
-            renderTodos(); closeModal();
+            save(); renderTodos(); closeModal();
         }
 
         function openNoteModal(title, note = null) {
@@ -1403,7 +1404,7 @@
             document.getElementById('note-title').focus();
         }
 
-        async function saveNote() {
+        function saveNote() {
             const title = document.getElementById('note-title').value.trim();
             const content = document.getElementById('note-content').value.trim();
             if (!title && !content) return;
@@ -1415,15 +1416,13 @@
             };
 
             if (editingId) {
-                await apiPut('/notes/' + editingId, data);
                 const n = notes.find(x => x.id === editingId);
                 if (n) Object.assign(n, data);
             } else {
-                const newNote = await apiPost('/notes', data);
-                notes.push(newNote);
+                notes.push({ id: uid(), ...data, createdAt: new Date().toISOString() });
             }
 
-            renderNotes(); closeModal();
+            save(); renderNotes(); closeModal();
         }
 
         function openEventModal(dateStr) {
@@ -1462,7 +1461,7 @@
             document.getElementById('event-title').focus();
         }
 
-        async function saveEvent() {
+        function saveEvent() {
             const title = document.getElementById('event-title').value.trim();
             const date = document.getElementById('event-date').value;
             if (!title || !date) return;
@@ -1474,15 +1473,13 @@
             };
 
             if (editingId) {
-                await apiPut('/events/' + editingId, data);
                 const e = events.find(x => x.id === editingId);
                 if (e) Object.assign(e, data);
             } else {
-                const newEvent = await apiPost('/events', data);
-                events.push(newEvent);
+                events.push({ id: uid(), ...data, createdAt: new Date().toISOString() });
             }
 
-            renderCalendar(); closeModal();
+            save(); renderCalendar(); closeModal();
         }
 
         function closeModal() {
@@ -1495,14 +1492,10 @@
         }
 
         // ==================== INIT ====================
-        async function init() {
-            await loadData();
-            renderTodos();
-            renderNotes();
-            renderCalendar();
-            updateStats();
-        }
-        init();
+        renderTodos();
+        renderNotes();
+        renderCalendar();
+        updateStats();
     </script>
 </body>
 </html>
