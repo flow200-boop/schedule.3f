@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Todo List</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 30px;
+        }
+
+        .section {
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .section-header h2 {
+            font-size: 1.4rem;
+            color: #333;
+        }
+
+        .icon {
+            font-size: 1.5rem;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .input-group input,
+        .input-group textarea {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus,
+        .input-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .input-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-danger {
+            background: #ff6b6b;
+            color: white;
+            padding: 6px 12px;
+            font-size: 0.85rem;
+        }
+
+        .item-list {
+            list-style: none;
+        }
+
+        .item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            transition: transform 0.2s;
+        }
+
+        .item:hover {
+            transform: translateX(5px);
+        }
+
+        .item.completed .item-text {
+            text-decoration: line-through;
+            color: #999;
+        }
+
+        .item-text {
+            flex: 1;
+            font-size: 1rem;
+            color: #333;
+            word-break: break-word;
+        }
+
+        .item-date {
+            font-size: 0.8rem;
+            color: #888;
+            margin-top: 4px;
+        }
+
+        .checkbox {
+            width: 22px;
+            height: 22px;
+            cursor: pointer;
+            accent-color: #667eea;
+        }
+
+        .calendar-input {
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        .calendar-input input[type="date"] {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #aaa;
+            padding: 30px;
+            font-style: italic;
+        }
+
+        .delete-btn {
+            background: none;
+            border: none;
+            color: #ff6b6b;
+            cursor: pointer;
+            font-size: 1.2rem;
+            padding: 4px 8px;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+
+        .delete-btn:hover {
+            background: #ffe0e0;
+        }
+    </style>
+</head>
+<body>
+    <h1>📝 My Todo List</h1>
+    
+    <div class="container">
+        <!-- To-Dos Section -->
+        <div class="section">
+            <div class="section-header">
+                <span class="icon">✅</span>
+                <h2>To-Dos</h2>
+            </div>
+            <div class="input-group">
+                <input type="text" id="todo-input" placeholder="Add a new todo...">
+                <button class="btn btn-primary" onclick="addTodo()">Add</button>
+            </div>
+            <ul class="item-list" id="todo-list">
+                <li class="empty-state">No todos yet. Add one above!</li>
+            </ul>
+        </div>
+
+        <!-- Notes Section -->
+        <div class="section">
+            <div class="section-header">
+                <span class="icon">📝</span>
+                <h2>Notes</h2>
+            </div>
+            <div class="input-group" style="flex-direction: column;">
+                <input type="text" id="note-title" placeholder="Note title...">
+                <textarea id="note-content" placeholder="Write your note here..."></textarea>
+                <button class="btn btn-primary" onclick="addNote()" style="align-self: flex-end;">Add Note</button>
+            </div>
+            <ul class="item-list" id="note-list">
+                <li class="empty-state">No notes yet. Add one above!</li>
+            </ul>
+        </div>
+
+        <!-- Calendar Section -->
+        <div class="section">
+            <div class="section-header">
+                <span class="icon">📅</span>
+                <h2>Calendar</h2>
+            </div>
+            <div class="input-group" style="flex-direction: column;">
+                <div class="calendar-input">
+                    <input type="date" id="event-date">
+                </div>
+                <input type="text" id="event-title" placeholder="Event name...">
+                <button class="btn btn-primary" onclick="addEvent()" style="align-self: flex-end;">Add Event</button>
+            </div>
+            <ul class="item-list" id="event-list">
+                <li class="empty-state">No events yet. Add one above!</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // Load data from localStorage
+        let todos = JSON.parse(localStorage.getItem('todos')) || [];
+        let notes = JSON.parse(localStorage.getItem('notes')) || [];
+        let events = JSON.parse(localStorage.getItem('events')) || [];
+
+        // Save to localStorage
+        function saveTodos() {
+            localStorage.setItem('todos', JSON.stringify(todos));
+        }
+
+        function saveNotes() {
+            localStorage.setItem('notes', JSON.stringify(notes));
+        }
+
+        function saveEvents() {
+            localStorage.setItem('events', JSON.stringify(events));
+        }
+
+        // Generate unique ID
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        // Format date
+        function formatDate(dateString) {
+            const options = { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' };
+            return new Date(dateString).toLocaleDateString('en-US', options);
+        }
+
+        // ==================== TODOS ====================
+        function addTodo() {
+            const input = document.getElementById('todo-input');
+            const text = input.value.trim();
+            
+            if (text) {
+                todos.push({
+                    id: generateId(),
+                    text: text,
+                    completed: false,
+                    createdAt: new Date().toISOString()
+                });
+                saveTodos();
+                renderTodos();
+                input.value = '';
+            }
+        }
+
+        function toggleTodo(id) {
+            const todo = todos.find(t => t.id === id);
+            if (todo) {
+                todo.completed = !todo.completed;
+                saveTodos();
+                renderTodos();
+            }
+        }
+
+        function deleteTodo(id) {
+            todos = todos.filter(t => t.id !== id);
+            saveTodos();
+            renderTodos();
+        }
+
+        function renderTodos() {
+            const list = document.getElementById('todo-list');
+            if (todos.length === 0) {
+                list.innerHTML = '<li class="empty-state">No todos yet. Add one above!</li>';
+                return;
+            }
+            list.innerHTML = todos.map(todo => `
+                <li class="item ${todo.completed ? 'completed' : ''}">
+                    <input type="checkbox" class="checkbox" ${todo.completed ? 'checked' : ''} onchange="toggleTodo('${todo.id}')">
+                    <div class="item-text">${escapeHtml(todo.text)}</div>
+                    <button class="delete-btn" onclick="deleteTodo('${todo.id}')">✕</button>
+                </li>
+            `).join('');
+        }
+
+        // ==================== NOTES ====================
+        function addNote() {
+            const titleInput = document.getElementById('note-title');
+            const contentInput = document.getElementById('note-content');
+            const title = titleInput.value.trim();
+            const content = contentInput.value.trim();
+            
+            if (title || content) {
+                notes.push({
+                    id: generateId(),
+                    title: title || 'Untitled',
+                    content: content,
+                    createdAt: new Date().toISOString()
+                });
+                saveNotes();
+                renderNotes();
+                titleInput.value = '';
+                contentInput.value = '';
+            }
+        }
+
+        function deleteNote(id) {
+            notes = notes.filter(n => n.id !== id);
+            saveNotes();
+            renderNotes();
+        }
+
+        function renderNotes() {
+            const list = document.getElementById('note-list');
+            if (notes.length === 0) {
+                list.innerHTML = '<li class="empty-state">No notes yet. Add one above!</li>';
+                return;
+            }
+            list.innerHTML = notes.map(note => `
+                <li class="item" style="flex-direction: column; align-items: flex-start;">
+                    <div style="display: flex; width: 100%; justify-content: space-between; align-items: center;">
+                        <strong style="color: #333;">${escapeHtml(note.title)}</strong>
+                        <button class="delete-btn" onclick="deleteNote('${note.id}')">✕</button>
+                    </div>
+                    <div class="item-text" style="white-space: pre-wrap; margin-top: 8px;">${escapeHtml(note.content)}</div>
+                    <div class="item-date">${formatDate(note.createdAt)}</div>
+                </li>
+            `).join('');
+        }
+
+        // ==================== CALENDAR ====================
+        function addEvent() {
+            const dateInput = document.getElementById('event-date');
+            const titleInput = document.getElementById('event-title');
+            const date = dateInput.value;
+            const title = titleInput.value.trim();
+            
+            if (date && title) {
+                events.push({
+                    id: generateId(),
+                    date: date,
+                    title: title,
+                    createdAt: new Date().toISOString()
+                });
+                events.sort((a, b) => new Date(a.date) - new Date(b.date));
+                saveEvents();
+                renderEvents();
+                dateInput.value = '';
+                titleInput.value = '';
+            }
+        }
+
+        function deleteEvent(id) {
+            events = events.filter(e => e.id !== id);
+            saveEvents();
+            renderEvents();
+        }
+
+        function renderEvents() {
+            const list = document.getElementById('event-list');
+            if (events.length === 0) {
+                list.innerHTML = '<li class="empty-state">No events yet. Add one above!</li>';
+                return;
+            }
+            list.innerHTML = events.map(event => `
+                <li class="item">
+                    <div class="item-text">
+                        <strong>${escapeHtml(event.title)}</strong>
+                        <div class="item-date">📅 ${formatDate(event.date)}</div>
+                    </div>
+                    <button class="delete-btn" onclick="deleteEvent('${event.id}')">✕</button>
+                </li>
+            `).join('');
+        }
+
+        // Helper to escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Enter key support for todo input
+        document.getElementById('todo-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') addTodo();
+        });
+
+        document.getElementById('event-title').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') addEvent();
+        });
+
+        // Initial render
+        renderTodos();
+        renderNotes();
+        renderEvents();
+    </script>
+</body>
+</html>
