@@ -333,7 +333,7 @@
             border: 1px solid var(--border);
             border-radius: var(--radius);
             padding: 20px;
-            transition: all 0.2s;
+            transition: all 0.3s ease, transform 0.35s ease, opacity 0.3s ease;
             position: relative;
         }
 
@@ -345,6 +345,15 @@
 
         .todo-card.completed {
             opacity: 0.5;
+        }
+
+        .todo-card.slide-down {
+            animation: slideDown 0.4s ease forwards;
+        }
+
+        @keyframes slideDown {
+            0% { transform: translateY(-10px); opacity: 0.7; }
+            100% { transform: translateY(0); opacity: 1; }
         }
 
         .todo-card-header {
@@ -1084,13 +1093,19 @@
             else if (currentFilter === 'medium') filtered = filtered.filter(t => t.priority === 'medium');
             else if (currentFilter === 'low') filtered = filtered.filter(t => t.priority === 'low');
 
+            // Sort: active first (newest first), then completed (newest first)
+            filtered.sort((a, b) => {
+                if (a.completed !== b.completed) return a.completed ? 1 : -1;
+                return new Date(b.createdAt) - new Date(a.createdAt);
+            });
+
             if (filtered.length === 0) {
                 grid.style.display = 'none';
                 empty.style.display = 'block';
                 return;
             }
 
-            grid.style.display = 'grid';
+            grid.style.display = 'flex';
             empty.style.display = 'none';
 
             grid.innerHTML = filtered.map(t => `
@@ -1120,7 +1135,22 @@
             t.completed = !t.completed;
             t.completedAt = t.completed ? new Date().toISOString() : null;
             await api('PUT', '/api/todos/' + id, t);
-            renderTodos();
+            // Animate the card sliding down before re-rendering
+            const card = document.querySelector(`.todo-card[onclick] button[onclick*="${id}"]`)?.closest('.todo-card') ||
+                         document.querySelector(`.todo-card .todo-checkbox[onclick*="${id}"]`)?.closest('.todo-card');
+            if (card && t.completed) {
+                card.style.transition = 'transform 0.4s ease, opacity 0.4s ease';
+                card.style.transform = 'translateY(20px)';
+                card.style.opacity = '0.3';
+                setTimeout(() => {
+                    renderTodos();
+                    // Add slide-down animation to the reordered card
+                    const newCard = document.querySelector(`.todo-card .todo-checkbox[onclick*="${id}"]`)?.closest('.todo-card');
+                    if (newCard) newCard.classList.add('slide-down');
+                }, 350);
+            } else {
+                renderTodos();
+            }
         }
 
         async function deleteTodo(id) {
