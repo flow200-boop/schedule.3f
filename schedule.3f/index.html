@@ -414,6 +414,8 @@
         .tag-priority-low { background: rgba(46, 213, 115, 0.15); color: var(--green); }
         .tag-category { background: rgba(108, 92, 231, 0.15); color: var(--accent-light); }
         .tag-due { background: rgba(112, 161, 255, 0.15); color: var(--blue); }
+        .tag-created { background: rgba(162, 155, 254, 0.12); color: var(--accent-light); }
+        .tag-completed { background: rgba(46, 213, 115, 0.15); color: var(--green); }
 
         .todo-actions {
             position: absolute;
@@ -1008,6 +1010,12 @@
             return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
         }
 
+        function formatDateTime(d) {
+            const dt = new Date(d);
+            return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+                   ' at ' + dt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        }
+
         function escapeHtml(t) {
             const d = document.createElement('div');
             d.textContent = t;
@@ -1100,6 +1108,8 @@
                         <span class="tag tag-priority-${t.priority}">${t.priority}</span>
                         ${t.category ? `<span class="tag tag-category">${escapeHtml(t.category)}</span>` : ''}
                         ${t.dueDate ? `<span class="tag tag-due">📅 ${formatDate(t.dueDate)}</span>` : ''}
+                        <span class="tag tag-created">🕐 Created ${formatDateTime(t.createdAt)}</span>
+                        ${t.completed && t.completedAt ? `<span class="tag tag-completed">✅ Completed ${formatDateTime(t.completedAt)}</span>` : ''}
                     </div>
                 </div>
             `).join('');
@@ -1109,6 +1119,7 @@
             const t = todos.find(x => x.id === id);
             if (!t) return;
             t.completed = !t.completed;
+            t.completedAt = t.completed ? new Date().toISOString() : null;
             await api('PUT', '/api/todos/' + id, t);
             renderTodos();
         }
